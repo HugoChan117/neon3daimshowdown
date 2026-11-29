@@ -361,6 +361,7 @@
 
   /* ---- mobile tweaks ---- */
   body.mobile #playerStepper{display:none;}
+  body.mobile .desktopOnly{display:none;}
   body.mobile #playerCards{display:flex;}
   body.mobile .centerblock{display:none;}
   body.mobile .pcard{
@@ -372,7 +373,8 @@
   body.mobile .pc-sub > span:first-child{font-size:0;letter-spacing:0;color:#7d7bff;}
   body.mobile .pc-sub > span:first-child b{display:block;margin:5px 0 0;font-size:clamp(26px,8vw,36px);letter-spacing:.02em;color:#fff;text-shadow:0 0 10px var(--p1),0 0 22px var(--p1);}
   body.mobile .pc-timerbar{display:none;}
-  body.mobile #sysBtns{position:fixed;top:14px;right:12px;z-index:12;}
+  body.mobile #sysBtns{position:fixed;top:14px;right:12px;z-index:12;flex-direction:column;align-items:flex-end;gap:6px;}
+  body.mobile #sysBtns .sysBtn{padding:8px 10px;}
   body.mobile .pc-sub b{font-size:12px;}
   body.mobile .pc-top{display:block;}
   body.mobile .pc-score{position:fixed;left:50%;top:17px;transform:translateX(-50%);font-size:clamp(30px,8vw,42px);}
@@ -554,12 +556,12 @@
         <div class="howtoSection">
           <h3>CONTROLS</h3>
           <ul>
-            <li><b>1P</b> — Mouse aim · Click to fire · Space fallback</li>
-            <li><b>2P</b> — P1: Mouse aim + Click to fire · P2: Arrows arm + Enter/Shift/Ctrl fire</li>
-            <li><b>3P</b> — P3: WASD aim + F fire</li>
-            <li><b>4P</b> — P4: IJKL aim + P fire</li>
+            <li class="desktopOnly"><b>1P</b> — Mouse aim · Click to fire · Space fallback</li>
+            <li class="desktopOnly"><b>2P</b> — P1: Mouse aim + Click to fire · P2: Arrows arm + Enter/Shift/Ctrl fire</li>
+            <li class="desktopOnly"><b>3P</b> — P3: WASD aim + F fire</li>
+            <li class="desktopOnly"><b>4P</b> — P4: IJKL aim + P fire</li>
             <li><b>Mobile</b> — Tap to aim &amp; fire (1P only)</li>
-            <li><b>Esc</b> — Pause · <b>Sound button</b> — Mute</li>
+            <li class="desktopOnly"><b>Esc</b> — Pause · <b>Sound button</b> — Mute</li>
           </ul>
         </div>
         <div class="howtoSection">
@@ -1315,6 +1317,34 @@ function applyAimDelta(p, ax, ay, dt) {
   clampAim(p);
 }
 
+function applyAimAssist(p, dt) {
+  if (p.id === 0 || p.out || !targets.length) return;
+
+  const aspect = window.innerWidth / Math.max(1, window.innerHeight);
+  const maxDistance = 0.12;
+  let closest = null;
+  let closestDistance = maxDistance;
+
+  for (const target of targets) {
+    _proj.copy(target.group.position).project(camera);
+    if (_proj.z >= 1) continue;
+    const dx = (_proj.x - p.aim.x) / aspect;
+    const dy = _proj.y - p.aim.y;
+    const distance = Math.hypot(dx, dy);
+    if (distance < closestDistance) {
+      closestDistance = distance;
+      closest = { x: _proj.x, y: _proj.y };
+    }
+  }
+
+  if (!closest) return;
+  // A small, proximity-weighted nudge keeps keyboard aiming under player control.
+  const strength = 1.1 * (1 - closestDistance / maxDistance) * dt;
+  p.aim.x += (closest.x - p.aim.x) * strength;
+  p.aim.y += (closest.y - p.aim.y) * strength;
+  clampAim(p);
+}
+
 function updateAim(dt) {
   // P1 — solo keyboard fallback (WASD moves P1 only when alone)
   if (G.mode === 1) {
@@ -1355,6 +1385,9 @@ function updateAim(dt) {
     if (keys['l']) ax += 1;
     applyAimDelta(P[3], ax, ay, dt);
   }
+
+  // Gentle aim assist for keyboard-controlled players (P2–P4).
+  for (let i = 1; i < G.mode; i++) applyAimAssist(P[i], dt);
 }
 
 /* =========================================================================
@@ -1867,15 +1900,18 @@ playersMinus.addEventListener('click', () => { playersMinus.blur(); setPlayerCou
 playersPlus.addEventListener('click', () => { playersPlus.blur(); setPlayerCount(G.mode + 1); });
 durMinus.addEventListener('click', () => { durMinus.blur(); setDurationIndex(durIndex - 1); });
 durPlus.addEventListener('click', () => { durPlus.blur(); setDurationIndex(durIndex + 1); });
+
 el('startBtn').addEventListener('click', e => { e.currentTarget.blur(); startGame(); });
 el('resumeBtn').addEventListener('click', e => { e.currentTarget.blur(); togglePause(); });
 el('quitBtn').addEventListener('click', e => { e.currentTarget.blur(); quitToMenu(); });
 el('againBtn').addEventListener('click', e => { e.currentTarget.blur(); startGame(); });
 el('menuBtn').addEventListener('click', e => { e.currentTarget.blur(); quitToMenu(); });
+
 el('wikiBtn').addEventListener('click', e => { e.currentTarget.blur(); showView('wiki'); });
 el('wikiBackBtn').addEventListener('click', e => { e.currentTarget.blur(); showView('menu'); });
 el('howtoBtn').addEventListener('click', e => { e.currentTarget.blur(); showView('howto'); });
 el('howtoBackBtn').addEventListener('click', e => { e.currentTarget.blur(); showView('menu'); });
+
 pauseBtn.addEventListener('click', () => { pauseBtn.blur(); togglePause(); });
 
 function setMuted(m) {
@@ -1895,6 +1931,7 @@ muteBtn.addEventListener('click', () => {
    MAIN LOOP
    ========================================================================= */
 const clock = new THREE.Clock();
+
 function updateShake(dt) {
   if (G.shake > 0) {
     G.shake = Math.max(0, G.shake - dt * 2.4);
@@ -1908,8 +1945,10 @@ function updateShake(dt) {
 
 function animate() {
   requestAnimationFrame(animate);
+
   const dt = Math.min(clock.getDelta(), 0.05);
   syncSize();
+
   for (const d of decor) {
     d.mesh.rotation.x += d.spin.x * dt;
     d.mesh.rotation.y += d.spin.y * dt;
@@ -1923,6 +1962,7 @@ function animate() {
       updateSpawning(dt);
       updateTargets(dt);
       updatePlayers(dt, false);
+
       const n = Math.ceil(G.countdown);
       if (n !== lastCountdownNumber) {
         lastCountdownNumber = n;
@@ -1948,18 +1988,22 @@ function animate() {
 
     case 'playing': {
       G.elapsed += dt;
+
       if (G.goFlash > 0) {
         G.goFlash -= dt;
         if (G.goFlash <= 0) countdownEl.classList.remove('on');
       }
+
       updateSpawning(dt);
       updateAim(dt);
       updateTargets(dt);
       updatePlayers(dt, true);
       updateHUD();
+
       if (G.state === 'playing' && G.elapsed > G.duration * 4) endGame();
       break;
     }
+
     case 'menu':
     case 'over': {
       updateTargets(dt);
@@ -1972,9 +2016,11 @@ function animate() {
     case 'paused':
       break;
   }
+
   for (let i = effects.length - 1; i >= 0; i--) {
     if (!effects[i](dt)) effects.splice(i, 1);
   }
+
   updateCrosshairs();
   updateShake(dt);
   composer.render();
@@ -1985,7 +2031,9 @@ function animate() {
    ========================================================================= */
 window.addEventListener('resize', syncSize);
 
+// mobile: force 1P
 if (isMobile) G.mode = 1;
+  
 setMuted(muted);
 syncSize();
 applyPlayerColors();
