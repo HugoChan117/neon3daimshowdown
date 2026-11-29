@@ -372,6 +372,7 @@
 
   /* ---- mobile tweaks ---- */
   body.mobile #playerStepper{display:none;}
+  body.mobile #colorSection{display:none;}
   body.mobile .desktopOnly{display:none;}
   body.mobile #playerCards{display:flex;}
   body.mobile .centerblock{display:none;}
@@ -394,6 +395,7 @@
   body.mobile .pc-timerbar{width:100%;}
   body.mobile .swatch{width:24px;height:24px;}
   body.mobile .controls{font-size:11px;}
+  body.mobile.mode1 .pcard.p1 .pc-score{ text-shadow:0 0 10px var(--p1),0 0 26px var(--p1); }
   body.mobile .pcard.p1 .pc-name,
   body.mobile #xh1 .x-label,
   body.mobile #colorRows .colorName{display:none;}
@@ -405,7 +407,7 @@
   <div id="hudTop">
     <div id="playerCards">
       <div class="pcard p1" id="pcard1">
-        <div class="pc-top"><span class="pc-name">P1</span><span class="pc-score" id="p1score">00000</span></div>
+        <div class="pc-top"><span class="pc-name">P1</span><span class="pc-score" id="p1score">000000</span></div>
         <div class="pc-timerbar"><div class="pc-timerfill" id="p1tbar"></div></div>
         <div class="pc-sub"><span>TIME<b class="pc-timer" id="p1timer">1:00</b></span><span>COMBO<b id="p1combo">0</b></span><span>ACC<b id="p1acc">100%</b></span></div>
         <div class="pc-chips">
@@ -416,7 +418,7 @@
         </div>
       </div>
       <div class="pcard p2" id="pcard2">
-        <div class="pc-top"><span class="pc-name">P2</span><span class="pc-score" id="p2score">00000</span></div>
+        <div class="pc-top"><span class="pc-name">P2</span><span class="pc-score" id="p2score">000000</span></div>
         <div class="pc-timerbar"><div class="pc-timerfill" id="p2tbar"></div></div>
         <div class="pc-sub"><span>TIME<b class="pc-timer" id="p2timer">1:00</b></span><span>COMBO<b id="p2combo">0</b></span><span>ACC<b id="p2acc">100%</b></span></div>
         <div class="pc-chips">
@@ -427,7 +429,7 @@
         </div>
       </div>
       <div class="pcard p3" id="pcard3">
-        <div class="pc-top"><span class="pc-name">P3</span><span class="pc-score" id="p3score">00000</span></div>
+        <div class="pc-top"><span class="pc-name">P3</span><span class="pc-score" id="p3score">000000</span></div>
         <div class="pc-timerbar"><div class="pc-timerfill" id="p3tbar"></div></div>
         <div class="pc-sub"><span>TIME<b class="pc-timer" id="p3timer">1:00</b></span><span>COMBO<b id="p3combo">0</b></span><span>ACC<b id="p3acc">100%</b></span></div>
         <div class="pc-chips">
@@ -438,7 +440,7 @@
         </div>
       </div>
       <div class="pcard p4" id="pcard4">
-        <div class="pc-top"><span class="pc-name">P4</span><span class="pc-score" id="p4score">00000</span></div>
+        <div class="pc-top"><span class="pc-name">P4</span><span class="pc-score" id="p4score">000000</span></div>
         <div class="pc-timerbar"><div class="pc-timerfill" id="p4tbar"></div></div>
         <div class="pc-sub"><span>TIME<b class="pc-timer" id="p4timer">1:00</b></span><span>COMBO<b id="p4combo">0</b></span><span>ACC<b id="p4acc">100%</b></span></div>
         <div class="pc-chips">
@@ -785,7 +787,12 @@ const sndBeep   = () => tone(660, 0.09, 'square', 0.04);
 const sndGo     = () => { tone(1320, 0.18, 'square', 0.05, 1980); };
 const sndBullseye = () => { tone(1600, 0.09, 'sine', 0.07, 2400); setTimeout(() => tone(2400, 0.16, 'sine', 0.06, 3200), 80); };
 const sndTrapBullseye = () => { tone(190, 0.42, 'sawtooth', 0.075, 42); setTimeout(() => tone(70, 0.55, 'square', 0.055, 30), 20); tone(311, 0.40, 'square', 0.045, 300); tone(330, 0.40, 'square', 0.045, 318); setTimeout(() => tone(120, 0.30, 'sawtooth', 0.05, 50), 260);};
-const sndBullTax = () => { tone(95, 0.85, 'sawtooth', 0.09, 28); tone(48, 0.95, 'square', 0.075, 22); tone(233, 0.62, 'sawtooth', 0.065, 55); setTimeout(() => tone(62, 0.75, 'square', 0.08, 24), 180);};
+const sndBullTax = () => {
+  tone(110, 0.85, 'triangle', 0.085, 36);
+  tone(55, 1.1, 'sine', 0.09, 27);
+  tone(165, 0.7, 'sawtooth', 0.035, 55);
+  setTimeout(() => tone(41, 0.9, 'triangle', 0.075, 24), 160);
+};
 
 /* =========================================================================
    MOBILE DETECTION
