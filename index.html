@@ -361,9 +361,24 @@
 
   /* ---- mobile tweaks ---- */
   body.mobile #playerStepper{display:none;}
-  body.mobile .pcard{min-width:130px;}
-  body.mobile .pc-sub{flex-direction:column;gap:3px;}
-  body.mobile .pc-score{font-size:26px;}
+  body.mobile #playerCards{display:flex;}
+  body.mobile .centerblock{display:none;}
+  body.mobile .pcard{
+    min-width:0;max-width:none;padding:0;border:0;border-radius:0;
+    background:transparent;box-shadow:none;filter:none;
+  }
+  body.mobile .pcard.out{opacity:1;}
+  body.mobile .pc-sub{flex-direction:column;align-items:flex-start;gap:7px;font-size:10px;}
+  body.mobile .pc-sub > span:first-child{font-size:0;letter-spacing:0;color:#7d7bff;}
+  body.mobile .pc-sub > span:first-child b{display:block;margin:5px 0 0;font-size:clamp(26px,8vw,36px);letter-spacing:.02em;color:#fff;text-shadow:0 0 10px var(--p1),0 0 22px var(--p1);}
+  body.mobile .pc-timerbar{display:none;}
+  body.mobile #sysBtns{position:fixed;top:14px;right:12px;z-index:12;}
+  body.mobile .pc-sub b{font-size:12px;}
+  body.mobile .pc-top{display:block;}
+  body.mobile .pc-score{position:fixed;left:50%;top:17px;transform:translateX(-50%);font-size:clamp(30px,8vw,42px);}
+  body.mobile .pc-chips{flex-wrap:wrap;gap:4px;}
+  body.mobile .chip{font-size:7px;padding:2px 4px;}
+  body.mobile .pc-timerbar{width:100%;}
   body.mobile .swatch{width:24px;height:24px;}
   body.mobile .controls{font-size:11px;}
   body.mobile .pcard.p1 .pc-name,
@@ -1122,7 +1137,7 @@ const UI = P.map((p, i) => ({
 
 function setText(node, v) { if (node.__t !== v) { node.__t = v; node.textContent = v; } }
 function setScore(node, score) {
-  const value = String(score).padStart(6, '0');
+  const value = String(score).padStart(isMobile ? 7 : 6, '0');
   if (node.__t === value) return;
   node.__t = value;
   const padLength = value.length - String(score).length;
@@ -1852,18 +1867,15 @@ playersMinus.addEventListener('click', () => { playersMinus.blur(); setPlayerCou
 playersPlus.addEventListener('click', () => { playersPlus.blur(); setPlayerCount(G.mode + 1); });
 durMinus.addEventListener('click', () => { durMinus.blur(); setDurationIndex(durIndex - 1); });
 durPlus.addEventListener('click', () => { durPlus.blur(); setDurationIndex(durIndex + 1); });
-
 el('startBtn').addEventListener('click', e => { e.currentTarget.blur(); startGame(); });
 el('resumeBtn').addEventListener('click', e => { e.currentTarget.blur(); togglePause(); });
 el('quitBtn').addEventListener('click', e => { e.currentTarget.blur(); quitToMenu(); });
 el('againBtn').addEventListener('click', e => { e.currentTarget.blur(); startGame(); });
 el('menuBtn').addEventListener('click', e => { e.currentTarget.blur(); quitToMenu(); });
-
 el('wikiBtn').addEventListener('click', e => { e.currentTarget.blur(); showView('wiki'); });
 el('wikiBackBtn').addEventListener('click', e => { e.currentTarget.blur(); showView('menu'); });
 el('howtoBtn').addEventListener('click', e => { e.currentTarget.blur(); showView('howto'); });
 el('howtoBackBtn').addEventListener('click', e => { e.currentTarget.blur(); showView('menu'); });
-
 pauseBtn.addEventListener('click', () => { pauseBtn.blur(); togglePause(); });
 
 function setMuted(m) {
@@ -1883,7 +1895,6 @@ muteBtn.addEventListener('click', () => {
    MAIN LOOP
    ========================================================================= */
 const clock = new THREE.Clock();
-
 function updateShake(dt) {
   if (G.shake > 0) {
     G.shake = Math.max(0, G.shake - dt * 2.4);
@@ -1897,10 +1908,8 @@ function updateShake(dt) {
 
 function animate() {
   requestAnimationFrame(animate);
-
   const dt = Math.min(clock.getDelta(), 0.05);
   syncSize();
-
   for (const d of decor) {
     d.mesh.rotation.x += d.spin.x * dt;
     d.mesh.rotation.y += d.spin.y * dt;
@@ -1914,7 +1923,6 @@ function animate() {
       updateSpawning(dt);
       updateTargets(dt);
       updatePlayers(dt, false);
-
       const n = Math.ceil(G.countdown);
       if (n !== lastCountdownNumber) {
         lastCountdownNumber = n;
@@ -1940,22 +1948,18 @@ function animate() {
 
     case 'playing': {
       G.elapsed += dt;
-
       if (G.goFlash > 0) {
         G.goFlash -= dt;
         if (G.goFlash <= 0) countdownEl.classList.remove('on');
       }
-
       updateSpawning(dt);
       updateAim(dt);
       updateTargets(dt);
       updatePlayers(dt, true);
       updateHUD();
-
       if (G.state === 'playing' && G.elapsed > G.duration * 4) endGame();
       break;
     }
-
     case 'menu':
     case 'over': {
       updateTargets(dt);
@@ -1968,11 +1972,9 @@ function animate() {
     case 'paused':
       break;
   }
-
   for (let i = effects.length - 1; i >= 0; i--) {
     if (!effects[i](dt)) effects.splice(i, 1);
   }
-
   updateCrosshairs();
   updateShake(dt);
   composer.render();
@@ -1983,9 +1985,7 @@ function animate() {
    ========================================================================= */
 window.addEventListener('resize', syncSize);
 
-// mobile: force 1P
 if (isMobile) G.mode = 1;
-  
 setMuted(muted);
 syncSize();
 applyPlayerColors();
